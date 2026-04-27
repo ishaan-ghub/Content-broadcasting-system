@@ -37,7 +37,7 @@ export const createContentWithSchedule = async ({
     await conn.query(
       `INSERT INTO content_schedule (content_id, rotation_order, duration)
        VALUES (?, ?, ?)`,
-      [contentId, rotation_order, duration],
+      [contentId, rotation_order, duration || 5],
     );
 
     await conn.commit();
