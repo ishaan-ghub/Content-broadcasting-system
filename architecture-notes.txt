@@ -1,0 +1,65 @@
+Authentication & RBAC flow
+- Login validates email/password, then sets JWT in cookie (`token`).
+- Role-based middleware (`verifyRole`) decodes JWT and guards teacher/principal routes.
+- Teachers can upload content and view their own upload status.
+- Principals can review content and list content by moderation state.
+- Public live route is intentionally unauthenticated.
+
+Subject-based system design
+- Each content row has a `subject`.
+- Rotation order validation during upload is scoped by `subject`.
+- Public live playback is scoped by both teacher and subject (`/content/live/:teacherRef?subject=...`).
+- This keeps playlists independent per subject stream.
+
+Upload handling approach
+- Multer stores files to local `uploads/` with timestamp-prefixed filename.
+- Controller is thin, service handles business validation and formatting.
+- Upload request includes metadata (`title`, `subject`, `start_time`, `end_time`, `rotation_order`, `duration`).
+- DB writes use transaction to keep content and schedule inserts consistent.
+
+Approval workflow design
+- New uploads are inserted as `pending`.
+- Principal reviews by setting `status` to `approved` or `rejected`.
+- Rejection requires a reason; reason saved in `rejection_reason`.
+- `approved_by` stores the principal user id who reviewed the content.
+- Teachers can query their uploads to track pending/approved/rejected state.
+
+Scheduling/rotation logic
+- Live selection query fetches only approved rows in active time window:
+- Playlist is sorted by `rotation_order`.
+- Each item contributes its `duration` to total cycle length.
+- Current item is chosen by elapsed time modulo total cycle duration.
+- Rotation is teacher + subject scoped on public route.
+- If no active approved rows exist, API returns "No content available".
+
+Database design decisions
+- `users` table stores identity, role, and unique email.
+- `content` table stores media metadata + moderation state.
+- `content_schedule` separates rotation-specific fields from content metadata.
+- `content_schedule.content_id` has `ON DELETE CASCADE`.
+- `approved_by` and `uploaded_by` store user id references.
+- `description` and `rejection_reason` remain nullable for optional metadata.
+
+Folder structure
+- `src/config`: main config file containing the express configurations, environment loading, DB connection.
+- `src/routes`: route registration per domain (`auth`, `teacher`, `principal`).
+- `src/controllers`: HTTP orchestration and request/response boundaries.
+- `src/services`: business rules, validation, rotation logic.
+- `src/models`: SQL queries and transaction operations.
+- `src/middlewares`: auth and role guards.
+- `src/utils`: common helpers (`sendResponse`, upload config).
+
+Middleware usage
+- `express.json` and `express.urlencoded` parse request payloads.
+- `cookie-parser` reads auth cookie.
+- `cors` enables cross-origin requests.
+- `verifyRole("teacher")` protects teacher-only APIs.
+- `verifyRole("principal")` protects principal-only APIs.
+- Public live route is mounted without role middleware.
+
+Scalability approach
+- Current implementation is single-instance and database-driven.
+- Live content selection is computed directly from MySQL with time-window and status filters.
+- Rotation is executed in service layer from DB results (`rotation_order` + `duration`).
+- Uploaded files are stored on local disk (`uploads/`) and served by path reference.
+- No caching layer, queue system, or distributed worker processing is implemented currently.
