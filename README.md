@@ -50,12 +50,12 @@ Notes:
 
 ### Principal
 - `GET /api/principal/content?status=all|pending|approved|rejected` (principal only)
-- `PATCH /api/principal/content/:contentId/review` (principal only)
+- `PATCH /api/principal/content/review/:contentId` (principal only)
   - body: `{ "status": "approved" }`
   - body: `{ "status": "rejected", "reason": "..." }`
 
 ### Public Live Playback
-- `GET /api/teacher/content/live/:teacherRef?subject=<subject>`
+- `GET /api/teacher/content/live/:teacherRef?subject=<subject>` (ideally for students)
 
 This returns currently live content only from:
 - that teacher (`uploaded_by`)
