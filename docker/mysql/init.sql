@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS content_schedule (
   id INT AUTO_INCREMENT PRIMARY KEY,
   content_id INT NOT NULL,
   rotation_order INT NOT NULL,
-  duration INT DEFAULT 30,
+  duration INT DEFAULT 5,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (content_id) REFERENCES content(id) ON DELETE CASCADE
 );
